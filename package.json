@@ -1,0 +1,17 @@
+{
+  "name": "ccwc-member-map",
+  "private": true,
+  "type": "module",
+  "description": "Choose Clean Water Coalition member map. Static site fed by a nightly Airtable sync.",
+  "scripts": {
+    "sync": "node scripts/sync.mjs",
+    "layers": "node scripts/build-layers.mjs",
+    "dev": "python3 -m http.server 8766 --directory public"
+  },
+  "devDependencies": {
+    "@turf/turf": "^7.1.0"
+  },
+  "dependencies": {
+    "sharp": "^0.33.5"
+  }
+}

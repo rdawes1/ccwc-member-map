@@ -1,0 +1,7 @@
+node_modules/
+.env
+dist/
+.DS_Store
+# local preview of unpublished members: never commit or deploy
+public/data/members.preview.json
+public/preview-logos/

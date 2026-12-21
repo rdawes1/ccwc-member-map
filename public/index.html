@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coalition Member Map · Choose Clean Water</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+  <link href="app.css" rel="stylesheet">
+  <meta name="description" content="Explore the member organizations of the Choose Clean Water Coalition across the Chesapeake Bay watershed.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <a class="brand" href="https://www.choosecleanwater.org/" target="_blank" rel="noopener">
+        <img src="https://images.squarespace-cdn.com/content/v1/5942af072994ca6253840fc1/02f7affa-6dfe-4989-9486-cbc342799f13/CCW_Logo_spaced_3752x932_transparent.png?format=750w" alt="Choose Clean Water Coalition">
+      </a>
+      <span class="brand-divider"></span>
+      <div class="brand-title">
+        <strong>Coalition Member Map</strong>
+        <span id="subtitle">Organizations working for clean water across the Chesapeake Bay watershed</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" id="btn-about"><i data-lucide="info"></i><span>About this map</span></button>
+        <button class="btn btn-ghost" id="btn-share"><i data-lucide="share-2"></i><span>Share</span></button>
+        <button class="btn btn-primary" id="btn-report"><i data-lucide="file-text"></i><span>Create report</span></button>
+      </div>
+      <a class="btn btn-ghost embed-only" id="btn-full" href="index.html" target="_blank" rel="noopener"><i data-lucide="maximize-2"></i><span>Open full map</span></a>
+    </header>
+
+    <aside class="panel" id="panel">
+      <div class="sheet-handle" id="sheet-handle"><span></span></div>
+      <div class="panel-scroll" id="panel-scroll">
+        <!-- Explore view -->
+        <section id="explore">
+          <div class="search">
+            <i data-lucide="search"></i>
+            <input id="search" type="search" placeholder="Search members, towns, or counties" autocomplete="off">
+          </div>
+
+          <div class="mode">
+            <button data-view="hq" class="active"><i data-lucide="map-pin"></i><span>Headquarters</span></button>
+            <button data-view="coverage"><i data-lucide="layers"></i><span>Where they work</span></button>
+          </div>
+
+          <div class="filter-group">
+            <div class="filter-head"><h3>State</h3><span class="hint">Where members work</span></div>
+            <div class="chips" id="f-states"></div>
+          </div>
+
+          <div class="filter-group">
+            <div class="filter-head"><h3>Issue area</h3><button class="link" id="more-issues">Show all 12</button></div>
+            <div class="chips issue-chips" id="f-issues"></div>
+          </div>
+
+          <div class="filter-group">
+            <div class="filter-head"><h3>Organization type</h3></div>
+            <div class="chips" id="f-scopes"></div>
+          </div>
+
+          <div class="results-head">
+            <div><strong id="count">0</strong> <span id="count-label">members</span></div>
+            <button class="link" id="clear" hidden>Clear filters</button>
+          </div>
+          <ul class="results" id="results"></ul>
+        </section>
+
+        <!-- Member profile -->
+        <section id="profile" hidden></section>
+      </div>
+    </aside>
+
+    <main class="mapwrap">
+      <div id="map"></div>
+
+      <div class="map-story" id="story"></div>
+
+      <div class="map-card legend" id="legend"></div>
+
+      <div class="map-card boundary" id="boundary">
+        <span class="label">Background</span>
+        <div class="seg" id="f-boundary">
+          <button data-b="none">None</button>
+          <button data-b="state">State</button>
+          <button data-b="county">County</button>
+          <button data-b="watershed" class="active">Watershed</button>
+          <button data-b="congress">Congressional</button>
+        </div>
+      </div>
+
+      <div class="sample-flag" id="site-flag" hidden></div>
+    </main>
+  </div>
+
+  <dialog class="about" id="about">
+    <button class="about-x" id="about-close" aria-label="Close"><i data-lucide="x"></i></button>
+    <h2>About this map</h2>
+    <p>The Choose Clean Water Coalition brings together organizations working for clean rivers and streams across the Chesapeake Bay watershed in Delaware, Maryland, New York, Pennsylvania, Virginia, West Virginia, and the District of Columbia.</p>
+    <p><b>Headquarters</b> shows where each member is based. <b>Where they work</b> shades each county, subwatershed, state, or congressional district by how many members work there.</p>
+    <p class="small">Member information is maintained by the Coalition and updated nightly. Boundaries: U.S. Census Bureau (TIGER), USGS Watershed Boundary Dataset. Basemap © OpenStreetMap contributors, © CARTO.<br>Last updated: <span id="updated">—</span></p>
+    <p class="small">Spot something out of date? <a href="https://www.choosecleanwater.org/contact" target="_blank" rel="noopener">Let us know</a>.</p>
+  </dialog>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
