@@ -100,7 +100,7 @@ const fmt = n => n.toLocaleString('en-US');
     ${foot}</section>`;
 
   const logoCell = m => m.logo ? `<span class="logo img"><img src="${esc(m.logo)}" alt=""></span>` : `<span class="logo" style="background:${LOGO_COLORS[hash(m.name) % LOGO_COLORS.length]}">${esc(initials(m.name))}</span>`;
-  const rows = m => `<tr><td class="org">${logoCell(m)}${esc(m.name)}</td><td>${esc(m.city ? m.city + ', ' + m.st : (m.st || ''))}</td><td>${esc(m.scope || '')}</td><td><span class="ic">${m.issues.map(i => `<i data-lucide="${ICON[i]}"></i>`).join('')}</span></td><td style="text-align:right;font-variant-numeric:tabular-nums">${m.supporters ? fmt(m.supporters) : '—'}</td></tr>`;
+  const rows = m => `<tr><td class="org">${logoCell(m)}${esc(m.name)}</td><td>${esc([m.city, m.st].filter(Boolean).join(', '))}</td><td>${esc(m.scope || '')}</td><td><span class="ic">${m.issues.map(i => `<i data-lucide="${ICON[i]}"></i>`).join('')}</span></td><td style="text-align:right;font-variant-numeric:tabular-nums">${m.supporters ? fmt(m.supporters) : '—'}</td></tr>`;
   const per = 26;
   for (let i = 0, pg = 2; i < res.length; i += per, pg++) {
     html += `<section class="page">${head(pg)}

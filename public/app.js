@@ -44,6 +44,7 @@ function logo(m, cls = '') {
 }
 window.__mono = (id, cls) => monogram(BY_ID[id], cls);
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return 'Website'; } };
+const place = (m, long) => [m.city, long ? (STATE_NAME[m.st] || m.st) : m.st].filter(Boolean).join(', ');
 const located = m => Number.isFinite(m.lat) && Number.isFinite(m.lng);
 const fmt = n => n >= 10000 ? Math.round(n / 1000) + 'k' : n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + 'k' : String(n);
 const joinWords = a => a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
@@ -123,7 +124,7 @@ function renderResults() {
       ${logo(m)}
       <div>
         <h4>${esc(m.name)}</h4>
-        <div class="meta">${esc(m.city ? `${m.city}, ${m.st}` : (m.st || ''))}${m.city || m.st ? '<span class="dot"></span>' : ''}${esc(m.scope || '')}</div>
+        <div class="meta">${esc(place(m))}${place(m) ? '<span class="dot"></span>' : ''}${esc(m.scope || '')}</div>
         <div class="icons">${m.issues.slice(0, 5).map(i => `<i data-lucide="${ISSUE_ICON[i]}" title="${esc(i)}"></i>`).join('')}</div>
       </div>
       <i data-lucide="chevron-right" class="go"></i>
@@ -178,7 +179,7 @@ function renderProfile() {
   const m = BY_ID[S.member];
   $('#explore').hidden = !!m;
   $('#profile').hidden = !m;
-  if (!m) return;
+  if (!m) { $('#print-sheet').innerHTML = ''; return; }
   const cs = m.counties.map(f => COUNTY[f]).filter(Boolean);
   const stName = STATE_NAME[m.st] || m.st || '';
   const statesServed = (m.states || []).map(s => STATE_NAME[s] || s);
@@ -189,7 +190,7 @@ function renderProfile() {
   else if (cs.length) { areaTitle = `${cs.length} ${cs.length === 1 ? 'county' : 'counties'}`; areaSub = joinWords(cs.map(c => `${c.name}${/city$/i.test(c.name) || c.st === 'DC' ? '' : ' Co.'}, ${c.st}`)); }
   else { areaTitle = 'Service area not listed yet'; areaSub = ''; }
   if (m.areaNotes) areaSub = (areaSub ? areaSub + ' ' : '') + m.areaNotes;
-  const desc = m.desc || `${m.name} is a ${m.scope ? m.scope.toLowerCase() + ' ' : ''}member of the Choose Clean Water Coalition${m.city ? `, based in ${m.city}, ${m.st}` : ''}.`;
+  const desc = m.desc || `${m.name} is a ${m.scope ? m.scope.toLowerCase() + ' ' : ''}member of the Choose Clean Water Coalition${place(m) ? `, based in ${place(m)}` : ''}.`;
   const stats = [
     m.supporters ? `<div><b>${fmt(m.supporters)}</b><span>Members</span></div>` : '',
     m.staff ? `<div><b>${m.staff}</b><span>Staff</span></div>` : '',
@@ -210,7 +211,7 @@ function renderProfile() {
     </div>
     <div class="p-head">
       <h2>${esc(m.name)}</h2>
-      <div class="p-loc">${m.city || stName ? `<i data-lucide="map-pin"></i>${esc(m.city ? `${m.city}, ${stName}` : stName)}` : ''}${m.scope ? `<span class="badge">${esc(m.scope)}</span>` : ''}${m.joined && m.joined <= 2010 ? '<span class="badge sun">Founding member</span>' : ''}</div>
+      <div class="p-loc">${place(m, true) ? `<span class="p-place"><i data-lucide="map-pin"></i>${esc(place(m, true))}</span>` : ''}${m.scope ? `<span class="badge">${esc(m.scope)}</span>` : ''}${m.joined && m.joined <= 2010 ? '<span class="badge sun">Founding member</span>' : ''}</div>
     </div>
     ${stats.length ? `<div class="stats" style="grid-template-columns:repeat(${stats.length},1fr)">${stats.join('')}</div>` : ''}
     <div class="p-sec"><h3>About</h3><p>${esc(desc)}</p></div>
@@ -238,6 +239,7 @@ function renderProfile() {
   $('#back').onclick = () => selectMember(null);
   if ($('#zoom-area')) $('#zoom-area').onclick = () => fitMember(m);
   $('#print').onclick = () => window.print();
+  buildPrintSheet(m);
   $('#panel-scroll').scrollTop = 0;
   icons();
 }
@@ -448,7 +450,7 @@ function buildMap() {
     });
     map.on('mousemove', 'pts', e => {
       const p = e.features[0].properties, m = BY_ID[p.id];
-      tip.setLngLat(e.lngLat).setHTML(`<div class="tip"><b>${esc(m.name)}</b><span>${esc((m.city ? m.city + ', ' + m.st + ' · ' : '') + (m.scope || ''))}</span></div>`).addTo(map);
+      tip.setLngLat(e.lngLat).setHTML(`<div class="tip"><b>${esc(m.name)}</b><span>${esc([place(m), m.scope].filter(Boolean).join(' · '))}</span></div>`).addTo(map);
     });
     ['cov-counties', 'cov-huc8', 'cov-states', 'cov-congress'].forEach(id => {
       map.on('mousemove', id, e => {
@@ -539,3 +541,57 @@ const toggle = (set, v) => set.has(v) ? set.delete(v) : set.add(v);
   update();
   buildMap();
 })();
+
+
+/* ---------------- printable member profile (Profile PDF) ---------------- */
+function miniMap(m) {
+  const focus = m.wide ? null : new Set(m.counties);
+  let b = [180, 90, -180, -90];
+  const walk = c => typeof c[0] === 'number' ? (b = [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[0]), Math.max(b[3], c[1])]) : c.forEach(walk);
+  WS_FC.features.forEach(f => walk(f.geometry.coordinates));
+  const k0 = Math.cos(((b[1] + b[3]) / 2) * Math.PI / 180), W = 300, pad = 6, sx = (W - pad * 2) / ((b[2] - b[0]) * k0);
+  const H = Math.round((b[3] - b[1]) * sx + pad * 2);
+  const pr = ([x, y]) => [((x - b[0]) * k0 * sx + pad).toFixed(1), ((b[3] - y) * sx + pad).toFixed(1)];
+  const path = g => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).map(poly => poly.map(r => 'M' + r.map(pr).join('L') + 'Z').join('')).join('');
+  const inWs = located(m) && m.lng >= b[0] && m.lng <= b[2] && m.lat >= b[1] && m.lat <= b[3];
+  const dot = inWs ? (() => { const [x, y] = pr([m.lng, m.lat]); return `<circle cx="${x}" cy="${y}" r="4.5" fill="#F2B33D" stroke="#00375C" stroke-width="1.6"/>`; })() : '';
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+    ${m.wide ? `<path d="${WS_FC.features.map(f => path(f.geometry)).join('')}" fill="#A9D7EE"/>`
+      : COUNTY_FC.features.map(f => `<path d="${path(f.geometry)}" fill="${focus.has(f.properties.fips) ? '#2E97CC' : '#EEF2F5'}" stroke="#fff" stroke-width="0.5"/>`).join('')}
+    <path d="${WS_FC.features.map(f => path(f.geometry)).join('')}" fill="none" stroke="#00375C" stroke-width="1.2"/>${dot}</svg>`;
+}
+
+function buildPrintSheet(m) {
+  const cs = m.counties.map(f => COUNTY[f]).filter(Boolean);
+  const statesServed = (m.states || []).map(s => STATE_NAME[s] || s);
+  const area = m.areaType === 'National' ? 'National, including the Chesapeake Bay watershed'
+    : m.wide ? 'Entire Chesapeake Bay watershed'
+      : m.areaType === 'Statewide' ? `Statewide: ${joinWords(statesServed) || STATE_NAME[m.st] || ''}`
+        : cs.length ? joinWords(cs.map(c => `${c.name}${/city$/i.test(c.name) || c.st === 'DC' ? '' : ' County'}, ${c.st}`)) : 'Not listed yet';
+  const links = [['Website', m.web], ['Email', m.email], ['Facebook', m.facebook], ['Instagram', m.instagram], ['LinkedIn', m.linkedin], ['Bluesky', m.bluesky]]
+    .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</dd></div>`).join('');
+  const facts = [['Organization type', m.scope], ['Headquarters', place(m, true)], ['Founded', m.founded], ['In coalition since', m.joined], ['Members & supporters', m.supporters && m.supporters.toLocaleString('en-US')], ['Staff', m.staff]]
+    .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+  const url = location.origin + location.pathname + '?member=' + encodeURIComponent(m.id);
+  const today = new Date().toLocaleDateString('en-US', { dateStyle: 'long' });
+  $('#print-sheet').innerHTML = `
+    <header class="ps-head"><img src="${CCW_LOGO}" alt="Choose Clean Water Coalition"><div>Coalition Member Profile<br>${today}</div></header>
+    <section class="ps-title">
+      ${logo(m, 'ps-logo')}
+      <div><h1>${esc(m.name)}</h1><p>${esc([place(m, true), m.scope ? m.scope + ' organization' : ''].filter(Boolean).join(' · '))}</p></div>
+    </section>
+    <div class="ps-grid">
+      <div class="ps-main">
+        <h2>About</h2><p class="ps-desc">${esc(m.desc || `${m.name} is a member of the Choose Clean Water Coalition.`)}</p>
+        ${m.issues.length ? `<h2>Issue areas</h2><ul class="ps-issues">${m.issues.map(i => `<li><i data-lucide="${ISSUE_ICON[i]}"></i>${esc(i)}</li>`).join('')}</ul>` : ''}
+        <h2>Where they work</h2><p class="ps-area">${esc(area)}${m.areaNotes ? `<br><span>${esc(m.areaNotes)}</span>` : ''}</p>
+      </div>
+      <aside class="ps-side">
+        <div class="ps-map">${miniMap(m)}<div class="ps-key"><span class="sw"></span>Service area <span class="pt"></span>Headquarters</div></div>
+        ${facts ? `<h2>At a glance</h2><dl>${facts}</dl>` : ''}
+        ${links ? `<h2>Connect</h2><dl>${links}</dl>` : ''}
+      </aside>
+    </div>
+    <footer class="ps-foot"><span>Choose Clean Water Coalition · choosecleanwater.org</span><span>${esc(url)}</span></footer>`;
+  icons();
+}
