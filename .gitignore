@@ -5,3 +5,9 @@ dist/
 # local preview of unpublished members: never commit or deploy
 public/data/members.preview.json
 public/preview-logos/
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+!.env.example

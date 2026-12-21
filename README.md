@@ -1,6 +1,8 @@
 # Choose Clean Water Coalition: Member Map
 
-An interactive map of Choose Clean Water Coalition member organizations across the Chesapeake Bay watershed. Coalition staff manage member information in Airtable. A nightly GitHub Action publishes it to this static site on Cloudflare Pages.
+An interactive map of Choose Clean Water Coalition member organizations across the Chesapeake Bay watershed. Coalition staff manage member information in Airtable. A nightly GitHub Action publishes it to this static site on Cloudflare.
+
+**Live (test):** https://ccwc-member-map.dawes.workers.dev
 
 > **Status:** test build. Member data is still under CCWC review, and the map shows only members marked **Publish on Map**.
 
@@ -16,7 +18,7 @@ scripts/sync.mjs ── keeps only "Publish on Map" rows and public fields
 public/data/members.json + public/logos/   (committed by the Action)
    │
    ▼
-Cloudflare Pages: static site, no server, no live Airtable calls
+Cloudflare (Workers static assets, Cloudflare's current Pages hosting): no server code, no live Airtable calls
 ```
 
 - **Publish / unpublish:** check or uncheck **Publish on Map** in Airtable. The change appears after the next nightly run, or right away if someone clicks **Actions → Sync from Airtable and deploy → Run workflow**.
@@ -47,7 +49,7 @@ Filters are kept in the URL (`?state=PA&issue=Agriculture&view=coverage&boundary
 ## Setup (one time)
 
 1. **Airtable token:** at airtable.com/create/tokens, create a token with scope `data.records:read` and access to the **CCWC Member Map** base only.
-2. **Cloudflare token:** in the Cloudflare dashboard (My Profile → API Tokens), create a token with **Account → Cloudflare Pages → Edit**.
+2. **Cloudflare token:** in the Cloudflare dashboard (My Profile → API Tokens), create a token from the **Edit Cloudflare Workers** template (or Account → Workers Scripts → Edit), limited to this account.
 3. Add both as repository secrets (you will be prompted to paste each value):
    ```bash
    gh secret set AIRTABLE_TOKEN --repo rdawes1/ccwc-member-map
@@ -60,6 +62,7 @@ Filters are kept in the URL (`?state=PA&issue=Agriculture&view=coverage&boundary
 ```bash
 npm install
 npm run dev                  # http://localhost:8766
+npm run deploy               # manual deploy (needs `wrangler login`)
 ```
 
 To preview **all** members locally, including unpublished ones, put `AIRTABLE_TOKEN` and `AIRTABLE_BASE_ID` in a `.env` file (gitignored), then:

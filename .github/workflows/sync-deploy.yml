@@ -50,13 +50,14 @@ jobs:
       - name: Build
         run: bash scripts/build.sh
 
-      - name: Deploy to Cloudflare Pages
+      - name: Deploy to Cloudflare (static assets, see wrangler.jsonc)
         if: env.HAS_CF_TOKEN == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=ccwc-member-map --branch=main --commit-dirty=true
+          wranglerVersion: '4'
+          command: deploy
 
       - name: Secrets missing
         if: env.HAS_AIRTABLE != 'true' || env.HAS_CF_TOKEN != 'true'

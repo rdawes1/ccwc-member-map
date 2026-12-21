@@ -6,7 +6,8 @@
   "scripts": {
     "sync": "node scripts/sync.mjs",
     "layers": "node scripts/build-layers.mjs",
-    "dev": "python3 -m http.server 8766 --directory public"
+    "dev": "python3 -m http.server 8766 --directory public",
+    "deploy": "bash scripts/build.sh && npx -y wrangler@4 deploy"
   },
   "devDependencies": {
     "@turf/turf": "^7.1.0"
